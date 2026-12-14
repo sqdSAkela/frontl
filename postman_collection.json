@@ -1,0 +1,178 @@
+{
+  "info": {
+    "name": "Дневник тренировок API",
+    "description": "Коллекция запросов к REST API «Дневник тренировок». Сначала выполните «Вход» — токен сохранится в переменную token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:3210" },
+    { "key": "token", "value": "" },
+    { "key": "workoutId", "value": "1" }
+  ],
+  "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+  "item": [
+    {
+      "name": "Авторизация",
+      "item": [
+        {
+          "name": "Регистрация",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Иван Иванов\",\n  \"email\": \"ivan@diary.kz\",\n  \"password\": \"ivan1234\"\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["const d = pm.response.json();", "if (d.token) pm.collectionVariables.set('token', d.token);"] }
+          }]
+        },
+        {
+          "name": "Вход",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo@diary.kz\",\n  \"password\": \"demo1234\"\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["const d = pm.response.json();", "if (d.token) pm.collectionVariables.set('token', d.token);"] }
+          }]
+        },
+        {
+          "name": "Текущий пользователь",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+        },
+        {
+          "name": "Выход",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "Упражнения",
+      "item": [
+        {
+          "name": "Список упражнений",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/exercises" }
+        },
+        {
+          "name": "Новое упражнение",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/exercises",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Жим стоя\",\n  \"muscle_group\": \"Плечи\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Тренировки",
+      "item": [
+        {
+          "name": "Список тренировок",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/workouts" }
+        },
+        {
+          "name": "Создать тренировку",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/workouts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-12-14\",\n  \"title\": \"Грудь и трицепс\",\n  \"note\": \"Проверка API\",\n  \"sets\": [\n    { \"exercise_id\": 1, \"weight\": 80, \"reps\": 5 },\n    { \"exercise_id\": 1, \"weight\": 85, \"reps\": 3 }\n  ]\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["const d = pm.response.json();", "if (d.id) pm.collectionVariables.set('workoutId', d.id);"] }
+          }]
+        },
+        {
+          "name": "Карточка тренировки",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/workouts/{{workoutId}}" }
+        },
+        {
+          "name": "Изменить тренировку",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/workouts/{{workoutId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-12-14\",\n  \"title\": \"Грудь и трицепс\",\n  \"note\": \"Вес вырос\",\n  \"sets\": [\n    { \"exercise_id\": 1, \"weight\": 90, \"reps\": 5 }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Удалить тренировку",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/workouts/{{workoutId}}" }
+        },
+        {
+          "name": "Статистика",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/stats" }
+        }
+      ]
+    },
+    {
+      "name": "Администратор",
+      "item": [
+        {
+          "name": "Пользователи",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/users" }
+        },
+        {
+          "name": "Сменить роль",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/admin/users/3",
+            "body": { "mode": "raw", "raw": "{\n  \"role\": \"admin\"\n}" }
+          }
+        },
+        {
+          "name": "Удалить пользователя",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/admin/users/3" }
+        }
+      ]
+    },
+    {
+      "name": "Проверка ошибок",
+      "item": [
+        {
+          "name": "400: пустые поля",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/workouts",
+            "body": { "mode": "raw", "raw": "{\n  \"date\": \"14.12.2026\",\n  \"title\": \"A\",\n  \"sets\": []\n}" }
+          }
+        },
+        {
+          "name": "401: без токена",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/workouts",
+            "auth": { "type": "noauth" }
+          }
+        },
+        {
+          "name": "404: нет тренировки",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/workouts/99999" }
+        }
+      ]
+    }
+  ]
+}

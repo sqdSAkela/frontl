@@ -1,0 +1,10 @@
+{
+  "name": "dnevnik-trenirovok",
+  "version": "1.0.0",
+  "description": "Дневник тренировок: REST API на Bun + SQLite, frontend на HTML/CSS/JS",
+  "type": "module",
+  "scripts": {
+    "start": "bun run server.js",
+    "seed": "bun run seed.js"
+  }
+}

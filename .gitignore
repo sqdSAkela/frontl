@@ -1,0 +1,8 @@
+dnevnik.db
+body.json
+node_modules/
+*.log
+_rep/
+_rep2/
+_tmp/
+screenshots/admin_denied.png

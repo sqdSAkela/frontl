@@ -1,0 +1,251 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Дневник тренировок API",
+    "version": "1.0.0",
+    "description": "REST API учёта тренировок: упражнения, подходы, веса. Авторизация по токену сессии."
+  },
+  "servers": [{ "url": "http://127.0.0.1:3210" }],
+  "components": {
+    "securitySchemes": {
+      "bearer": { "type": "http", "scheme": "bearer" }
+    },
+    "schemas": {
+      "Set": {
+        "type": "object",
+        "required": ["exercise_id", "weight", "reps"],
+        "properties": {
+          "exercise_id": { "type": "integer", "example": 1 },
+          "weight": { "type": "number", "minimum": 0, "maximum": 500, "example": 80 },
+          "reps": { "type": "integer", "minimum": 1, "maximum": 200, "example": 5 }
+        }
+      },
+      "WorkoutInput": {
+        "type": "object",
+        "required": ["date", "title", "sets"],
+        "properties": {
+          "date": { "type": "string", "format": "date", "example": "2026-12-14" },
+          "title": { "type": "string", "maxLength": 80, "example": "Грудь и трицепс" },
+          "note": { "type": "string", "maxLength": 300, "example": "Самочувствие хорошее" },
+          "sets": { "type": "array", "items": { "$ref": "#/components/schemas/Set" } }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" },
+          "fields": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/auth/register": {
+      "post": {
+        "tags": ["Авторизация"],
+        "summary": "Регистрация",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "email", "password"],
+                "properties": {
+                  "name": { "type": "string", "example": "Лян Алеко" },
+                  "email": { "type": "string", "example": "demo@diary.kz" },
+                  "password": { "type": "string", "minLength": 6, "example": "demo1234" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Создано, возвращает токен" },
+          "400": { "description": "Ошибка проверки", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Авторизация"],
+        "summary": "Вход",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "example": "demo@diary.kz" },
+                  "password": { "type": "string", "example": "demo1234" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Токен и пользователь" },
+          "401": { "description": "Неверный email или пароль" }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": ["Авторизация"],
+        "summary": "Выход",
+        "security": [{ "bearer": [] }],
+        "responses": { "204": { "description": "Сессия закрыта" } }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": ["Авторизация"],
+        "summary": "Текущий пользователь",
+        "security": [{ "bearer": [] }],
+        "responses": {
+          "200": { "description": "Пользователь" },
+          "401": { "description": "Нужен вход" }
+        }
+      }
+    },
+    "/api/exercises": {
+      "get": {
+        "tags": ["Упражнения"],
+        "summary": "Список упражнений",
+        "security": [{ "bearer": [] }],
+        "responses": { "200": { "description": "Массив упражнений" }, "401": { "description": "Нужен вход" } }
+      },
+      "post": {
+        "tags": ["Упражнения"],
+        "summary": "Новое упражнение",
+        "security": [{ "bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "muscle_group"],
+                "properties": {
+                  "name": { "type": "string", "example": "Жим лёжа" },
+                  "muscle_group": { "type": "string", "enum": ["Грудь", "Спина", "Ноги", "Плечи", "Руки", "Пресс"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Создано" },
+          "400": { "description": "Ошибка проверки" },
+          "401": { "description": "Нужен вход" }
+        }
+      }
+    },
+    "/api/exercises/{id}": {
+      "put": {
+        "tags": ["Упражнения"],
+        "summary": "Изменить упражнение",
+        "security": [{ "bearer": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Обновлено" }, "400": { "description": "Ошибка проверки" }, "404": { "description": "Не найдено" } }
+      },
+      "delete": {
+        "tags": ["Упражнения"],
+        "summary": "Удалить упражнение",
+        "security": [{ "bearer": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "204": { "description": "Удалено" }, "400": { "description": "Упражнение используется" }, "404": { "description": "Не найдено" } }
+      }
+    },
+    "/api/workouts": {
+      "get": {
+        "tags": ["Тренировки"],
+        "summary": "Список тренировок и итоги",
+        "security": [{ "bearer": [] }],
+        "parameters": [{ "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Поиск по названию" }],
+        "responses": { "200": { "description": "items и totals" }, "401": { "description": "Нужен вход" } }
+      },
+      "post": {
+        "tags": ["Тренировки"],
+        "summary": "Создать тренировку",
+        "security": [{ "bearer": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkoutInput" } } } },
+        "responses": {
+          "201": { "description": "Создано" },
+          "400": { "description": "Ошибка проверки", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "401": { "description": "Нужен вход" }
+        }
+      }
+    },
+    "/api/workouts/{id}": {
+      "get": {
+        "tags": ["Тренировки"],
+        "summary": "Тренировка с подходами",
+        "security": [{ "bearer": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Тренировка" }, "404": { "description": "Не найдено" } }
+      },
+      "put": {
+        "tags": ["Тренировки"],
+        "summary": "Изменить тренировку",
+        "security": [{ "bearer": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkoutInput" } } } },
+        "responses": { "200": { "description": "Обновлено" }, "400": { "description": "Ошибка проверки" }, "404": { "description": "Не найдено" } }
+      },
+      "delete": {
+        "tags": ["Тренировки"],
+        "summary": "Удалить тренировку",
+        "security": [{ "bearer": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "204": { "description": "Удалено" }, "404": { "description": "Не найдено" } }
+      }
+    },
+    "/api/stats": {
+      "get": {
+        "tags": ["Статистика"],
+        "summary": "Итоги, рекорды, объём по датам",
+        "security": [{ "bearer": [] }],
+        "responses": { "200": { "description": "totals, records, by_date" }, "401": { "description": "Нужен вход" } }
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "tags": ["Администратор"],
+        "summary": "Список пользователей",
+        "security": [{ "bearer": [] }],
+        "responses": { "200": { "description": "Пользователи" }, "401": { "description": "Только для admin" } }
+      }
+    },
+    "/api/admin/users/{id}": {
+      "patch": {
+        "tags": ["Администратор"],
+        "summary": "Сменить роль",
+        "security": [{ "bearer": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["role"],
+                "properties": { "role": { "type": "string", "enum": ["user", "admin"] } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Роль изменена" }, "400": { "description": "Неверная роль" }, "404": { "description": "Не найдено" } }
+      },
+      "delete": {
+        "tags": ["Администратор"],
+        "summary": "Удалить пользователя",
+        "security": [{ "bearer": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "204": { "description": "Удалено" }, "404": { "description": "Не найдено" } }
+      }
+    }
+  }
+}
